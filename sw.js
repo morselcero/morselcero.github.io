@@ -10,7 +10,7 @@
 /* Version: TIENE que ser la misma que la VERSION de index.html (lo comprueba el
    arnes del proyecto). De aqui sale el nombre del cache, asi que subir la
    version ya es, automaticamente, abrir un cache nuevo y barrer el viejo. */
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const V = 'morsel-v' + VERSION;
 
 /* La app entera es un unico HTML: si esto esta guardado, la app abre sin red. */

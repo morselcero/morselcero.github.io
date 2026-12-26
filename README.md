@@ -1,9 +1,11 @@
-# MORSEL v1.0.0
+# MORSEL
 
 Emisor y receptor de codigo Morse por luz: **el canal es la luz**, no hay ningun servidor
 entre los dos aparatos. Emite con la linterna y/o la pantalla; recibe con la camara.
 
 App en uso: **<https://morselcero.github.io/>** (abrela en el movil, no hace falta instalarla).
+La version es la que lleva escrita la cabecera de la app: `VERSION` en `index.html` es la unica
+cifra que la manda, y aqui no se copia para que no ande desfasada.
 
 Todo el codigo esta en **un unico fichero HTML**: 51 KB, **cero dependencias y cero build**. Al
 rededor solo hay lo que exige una PWA para instalarse y abrir sin red.

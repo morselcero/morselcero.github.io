@@ -1,0 +1,1212 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MORSEL">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>MORSEL v1.0.0</title>
+<style>
+:root{
+  --bg:#0b0d10; --panel:#14181d; --line:#232a32; --fg:#e6edf3; --dim:#8b98a5;
+  --acc:#ffd23f; --ok:#3fb950; --bad:#f85149;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* los botones de instalar/actualizar se ensenan con .hidden = true */
+[hidden]{display:none !important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;overscroll-behavior:none}
+header{display:flex;align-items:center;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line)}
+h1{font:600 18px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.22em;margin:0;white-space:nowrap}
+/* la version va en el h1 pero a 10px: si pesara como el titulo se comeria el hueco
+   de las insignias y el pie de la cabecera ganaria una linea */
+.ver{font-size:10px;letter-spacing:.08em;font-weight:500;color:var(--dim)}
+.badges{margin-left:auto;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
+.b{font:10px/1 ui-monospace,monospace;padding:4px 6px;border:1px solid var(--line);
+  border-radius:99px;color:var(--dim)}
+.b.ok{color:var(--ok);border-color:#20361f}
+.b.no{color:var(--bad);border-color:#3a1d1d}
+nav{display:flex;border-bottom:1px solid var(--line)}
+nav button{flex:1;background:none;border:0;border-bottom:2px solid transparent;
+  color:var(--dim);padding:13px 4px;font:600 12px/1 inherit;letter-spacing:.14em}
+nav button[aria-selected="true"]{color:var(--acc);border-bottom-color:var(--acc)}
+main{flex:1;overflow:auto;padding:14px 14px 24px}
+section[hidden]{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:12px;margin-bottom:12px}
+label{display:block;font:10px/1 ui-monospace,monospace;color:var(--dim);
+  letter-spacing:.14em;margin:0 0 7px}
+textarea{width:100%;background:#0b0f13;color:var(--fg);border:1px solid var(--line);
+  border-radius:8px;padding:10px;font:15px/1.35 ui-monospace,monospace;resize:vertical}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{min-width:0}
+.row>div{flex:1}
+.val{font:11px/1.2 ui-monospace,monospace;color:var(--acc);min-width:62px;text-align:right}
+input[type=range]{width:100%;accent-color:var(--acc);margin:6px 0 0}
+button.act{background:#1d242c;border:1px solid #2b343e;color:var(--fg);border-radius:10px;
+  padding:14px 10px;font:600 13px/1.1 inherit;letter-spacing:.06em;flex:1}
+button.act.sel{background:var(--acc);border-color:var(--acc);color:#111}
+button.act:disabled{opacity:.35}
+.mono{font-family:ui-monospace,monospace}
+.out{min-height:60px;background:#0b0f13;border:1px solid var(--line);border-radius:8px;
+  padding:10px;font:17px/1.4 ui-monospace,monospace;word-break:break-word}
+.marks{font:26px/1 ui-monospace,monospace;color:var(--acc);letter-spacing:.2em;
+  min-height:26px;margin-bottom:8px}
+footer{display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);background:var(--panel)}
+#keyind{width:20px;flex:0 0 20px;background:#0b0f13;border:1px solid var(--line);border-radius:6px}
+#stage{position:relative;width:100%;background:#000;
+  border:1px solid var(--line);border-radius:12px;overflow:hidden;touch-action:none;
+  flex:1;min-height:0}
+#video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+#roi{position:absolute;border:2px solid var(--acc);border-radius:6px;
+  box-shadow:0 0 0 2000px rgba(0,0,0,.5);pointer-events:none;display:none}
+#recv-out{position:absolute;left:0;right:0;top:0;padding:9px 11px;background:rgba(0,0,0,.62);
+  font:600 21px/1.3 ui-monospace,monospace;word-break:break-word;min-height:44px}
+#recv-marks{position:absolute;left:11px;bottom:24px;margin:0;font-size:24px}
+#stats{position:absolute;left:11px;right:11px;bottom:5px;margin:0;color:var(--acc);
+  font:10px/1.2 ui-monospace,monospace}
+#scope{width:100%;display:block;background:#0b0f13;
+  border:1px solid var(--line);border-radius:8px;flex:0 0 52px;height:52px;margin-top:8px}
+.meter{height:10px;flex:1;background:#0b0f13;border:1px solid var(--line);
+  border-radius:99px;overflow:hidden}
+.meter>i{display:block;height:100%;width:0;
+  background:linear-gradient(90deg,#f85149,#ffd23f,#3fb950)}
+table{width:100%;border-collapse:collapse;font:11px/1.4 ui-monospace,monospace}
+td{padding:6px 2px;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right}
+#strobe{position:fixed;inset:0;background:#000;z-index:50;display:none}
+#strobe.on{display:block}
+#hud{position:fixed;left:0;right:0;bottom:0;z-index:51;display:none;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:#000;
+  color:#fff;font:12px/1.35 ui-monospace,monospace;opacity:.9}
+#hud.on{display:block}
+.hint{color:var(--dim);font-size:12px;line-height:1.45;margin:8px 0 0}
+.guide p{margin:0 0 8px;font-size:12px;line-height:1.5}
+.guide b{color:var(--acc);font-family:ui-monospace,monospace}
+/* --- ENVIAR y RECIBIR sin scroll: cada pestana ocupa exactamente la pantalla --- */
+main.tight{overflow:hidden;display:flex;flex-direction:column;padding:8px}
+main.tight section:not([hidden]){flex:1;display:flex;flex-direction:column;min-height:0}
+main.tight .card{margin-bottom:8px;padding:10px}
+main.tight .card.grow{flex:1;display:flex;flex-direction:column;min-height:0}
+main.tight textarea{flex:1;resize:none;min-height:40px}
+main.tight .marks{margin-bottom:6px}
+.bar{display:flex;gap:6px;align-items:center;margin-top:8px}
+.bar button{flex:1;padding:12px 4px;font-size:11px;letter-spacing:.02em}
+.bar input[type=range]{flex:1.3;margin:0}
+.line{display:flex;align-items:center;gap:9px;margin-top:7px}
+.line label{margin:0;white-space:nowrap}
+.line input[type=range]{flex:1;margin:0}
+#btn-loop{flex:0 0 82px;padding:14px 4px;font-size:12px}
+#btn-loop[hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>MORSEL <span class="ver" id="ver">v1.0.0</span></h1>
+  <div class="badges" id="badges"></div>
+</header>
+
+<nav>
+  <button id="tab-send" aria-selected="true">ENVIAR</button>
+  <button id="tab-recv" aria-selected="false">RECIBIR</button>
+  <button id="tab-info" aria-selected="false">SISTEMA</button>
+</nav>
+
+<main id="main" class="tight">
+  <section id="p-send">
+    <div class="card grow">
+      <label>MENSAJE</label>
+      <textarea id="msg" rows="2">PARIS 599 TEST MORSEL</textarea>
+    </div>
+    <div class="card">
+      <div class="row">
+        <div><label>VELOCIDAD (WPM PARIS)</label><input type="range" id="wpm" min="5" max="25" value="10"></div>
+        <span class="val" id="wpmv"></span>
+      </div>
+      <div class="line">
+        <label>PAUSA BUCLE</label>
+        <input type="range" id="gap" min="0" max="6000" step="100" value="1200">
+        <span class="val" id="gapv"></span>
+      </div>
+      <label style="margin-top:12px">EMISOR</label>
+      <div class="row">
+        <button class="act sel" data-out="both">AMBOS</button>
+        <button class="act" data-out="torch">SOLO LED</button>
+        <button class="act" data-out="screen">PANTALLA</button>
+        <button class="act sel" id="tone" style="flex:0 0 56px">TONO</button>
+      </div>
+    </div>
+    <div class="card">
+      <label>CLAVE / SALIDA</label>
+      <div class="marks" id="send-marks"></div>
+      <div class="row" style="align-items:stretch">
+        <div id="keyind"></div>
+        <div class="out" id="send-out" style="flex:1"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-recv" hidden>
+    <div id="stage">
+      <video id="video" playsinline muted></video>
+      <div id="roi"></div>
+      <div id="recv-out"></div>
+      <div class="marks" id="recv-marks"></div>
+      <div id="stats"></div>
+    </div>
+    <canvas id="scope" width="600" height="104"></canvas>
+    <div class="bar">
+      <button class="act" id="cal">CALIBRAR</button>
+      <button class="act" id="clear">LIMPIAR</button>
+      <button class="act" id="selftest">TEST</button>
+      <input type="range" id="roisize" min="4" max="40" value="14">
+    </div>
+    <div class="line">
+      <span class="val" id="cval" style="text-align:left"></span>
+      <div class="meter"><i id="cmeter"></i></div>
+    </div>
+  </section>
+
+  <section id="p-info" hidden>
+    <div class="card"><label>CAPACIDADES DEL DISPOSITIVO</label><table id="caps"></table>
+      <p class="hint mono" id="ver-line" style="font-size:10px;line-height:1.5"></p></div>
+    <div class="card">
+      <label>GUIA RAPIDA</label>
+      <div class="guide">
+        <p><b>EMITIR</b> Escribe, elige velocidad (8-12 para empezar) y sube el brillo del
+        movil al maximo: el navegador no puede hacerlo por ti.</p>
+        <p><b>SOLO LED</b> deja la interfaz a la vista; el cuadrito amarillo de la izquierda
+        es la clave. <b>PANTALLA</b> usa la pantalla entera como lampara: ahi se toca la
+        pantalla para parar.</p>
+        <p><b>RECIBIR</b> INICIAR CAMARA y toca la imagen para poner el cuadro amarillo sobre
+        la luz. El deslizador de la barra cambia el tamano de ese cuadro.</p>
+        <p><b>VELOCIDAD</b> Solo la fija el emisor. El receptor la deduce solo: las primeras
+        2-3 letras pueden salir mal mientras converge.</p>
+        <p><b>TEST</b> Inyecta la senal dentro del decodificador, sin camara: sirve para
+        probar con un solo telefono. Para probar la optica hacen falta dos telefonos o un
+        espejo.</p>
+        <p><b>CALIBRAR</b> Vuelve a fijar el umbral sobre el fondo cuando el techo se queda
+        enganchado (un reflejo, alguien pasando por delante).</p>
+        <p><b>CONTRASTE</b> Por debajo de 20 no decodifica; por encima de 60 va sobrado.
+        Si es bajo: acerca el emisor, reduce el cuadro o pasa al LED.</p>
+        <p><b>BUCLE</b> El boton del pie repite el mensaje hasta que pares. Entre pasadas la
+        luz queda apagada la <b>PAUSA BUCLE</b> (0-6 s). PARAR, DETENER, tocar la pantalla o
+        cambiar de pestana lo corta.</p>
+        <p><b>BUCLE y RECIBIR</b> El hueco de luz entre pasadas mide 10u mas la pausa, o sea
+        que el receptor lo lee como <b>transmision nueva</b> y reaprende la velocidad en cada
+        pasada. Aun asi acaba bien: guarda el flujo crudo y re-decodifica, y en la simulacion
+        de 3 pasadas a 10 y 25 wpm salieron las tres enteras y sin letras raras. El texto se
+        va acumulando; <b>LIMPIAR</b> lo deja a cero.</p>
+        <p><b>PANTALLA FIJA</b> Evita que el movil se duerma mientras emites o recibes.
+        Al armar el bucle se activa solo: sin esto el bucle se congela a media letra.</p>
+      </div>
+    </div>
+    <div class="card">
+      <label>INSTALAR Y OFFLINE</label>
+      <div class="row">
+        <button class="act" id="btn-install">INSTALAR APP</button>
+        <button class="act" id="btn-update">ACTUALIZAR</button>
+      </div>
+      <p class="hint" id="pwa-note"></p>
+      <p class="hint mono" id="pwa-diag" style="font-size:10px;line-height:1.5"></p>
+      <div class="guide" id="pwa-help"></div>
+    </div>
+    <div class="card"><label>REGISTRO</label><div class="out mono" id="log" style="font-size:11px;line-height:1.5"></div></div>
+  </section>
+</main>
+
+<footer>
+  <button class="act" id="btn-main">ENVIAR</button>
+  <button class="act" id="btn-loop" hidden>BUCLE</button>
+  <button class="act" id="btn-wake">PANTALLA FIJA</button>
+</footer>
+
+<div id="strobe"></div>
+<div id="hud"></div><script>
+'use strict';
+
+/* En el movil no tienes consola: si algo revienta, que se vea en SISTEMA. */
+window.addEventListener('error', e => {
+  try { log('ERROR JS: ' + e.message + ' (linea ' + e.lineno + ')'); } catch (x){}
+});
+
+/* ------------------------------------------------------------------ version
+   UNICA fuente de version del proyecto. Sale de aqui el titulo, la del h1, la
+   linea de SISTEMA y el nombre del cache del service worker, asi que publicar
+   una version nueva ya implica cache nuevo: no hay dos cifras que acordar.
+   El arnes del proyecto comprueba que sw.js lleva la misma version. */
+const VERSION = '1.0.0';
+
+/* ------------------------------------------------------------------ utils */
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => (v < a ? a : v > b ? b : v);
+const median = a => { const s = [...a].sort((x,y)=>x-y); return s.length ? s[Math.floor(s.length/2)] : 0; };
+function log(m){
+  const el = $('#log');
+  el.textContent = m + '\n' + el.textContent;
+  if (el.textContent.length > 4000) el.textContent = el.textContent.slice(0,4000);
+}
+
+/* ------------------------------------------------------- tabla Morse ITU */
+const MORSE = {
+  A:'.-',   B:'-...', C:'-.-.', D:'-..',  E:'.',    F:'..-.', G:'--.',  H:'....',
+  I:'..',   J:'.---', K:'-.-',  L:'.-..', M:'--',   N:'-.',   O:'---',  P:'.--.',
+  Q:'--.-', R:'.-.',  S:'...',  T:'-',    U:'..-',  V:'...-', W:'.--',  X:'-..-',
+  Y:'-.--', Z:'--..',
+  '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....',
+  '6':'-....','7':'--...','8':'---..','9':'----.',
+  'Ñ':'--.--', 'Á':'.-.-', 'É':'..-..', 'Í':'..-', 'Ó':'---.', 'Ú':'..--', 'Ü':'..--',
+  '.':'.-.-.-', ',':'--..--', ':':'---...', '?':'..--..', "'":'.----.',
+  '-':'-....-', '=':'-...-', '/':'-..-.', '(':'-.--.', ')':'-.--.-', '!':'-.-.--',
+  '<AR>':'.-.-.', '<SK>':'...-.-', '<AS>':'.-...', '<BK>':'-...-.-', '<BT>':'-...-',
+  '<HH>':'....', 'SOS':'...---...'
+};
+const REVERSE = {};
+const colisiones = [];
+for (const k in MORSE){
+  if (k.length > 1) continue;
+  const c = MORSE[k];
+  if (REVERSE[c] === undefined) REVERSE[c] = k;
+  else colisiones.push(c + ' -> ' + REVERSE[c] + ' y ' + k);
+}
+for (const k in MORSE){
+  if (k.length < 2) continue;
+  const c = MORSE[k];
+  if (REVERSE[c] === undefined) REVERSE[c] = k;
+  else colisiones.push(c + ' -> ' + REVERSE[c] + ' (prosigno ' + k + ' no accesible al decodificar)');
+}
+
+function encodeChar(ch){
+  if (MORSE[ch]) return MORSE[ch];
+  const acc = { 'Á':'A','É':'E','Í':'I','Ó':'O','Ú':'U','Ü':'U','Ñ':'N' }[ch];
+  return acc ? MORSE[acc] : null;
+}
+
+/* <AR> y demas prosignos son UN token, no cuatro caracteres sueltos */
+function tokenize(text){
+  const out = [];
+  const re = /<[^>]+>|\s+|[\s\S]/g;
+  let m;
+  while ((m = re.exec(text.toUpperCase())) !== null) out.push(m[0]);
+  return out;
+}
+function codeOf(tok){
+  if (MORSE[tok]) return MORSE[tok];
+  return encodeChar(tok);
+}
+
+/* ------------------------------------------------------- capacidades (UI) */
+const caps = {
+  seguro:   window.isSecureContext === true,
+  gum:      !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+  linterna: false,
+  wake:     !!(navigator.wakeLock && navigator.wakeLock.request),
+  fullscr:  !!document.fullscreenEnabled,
+  cam:      false
+};
+/* Estado de instalacion y offline. Lo rellena pwaInit(); pwaHelp() lo pinta. */
+const SW_CACHE = 'morsel-v' + VERSION;    /* = V en sw.js, que deriva de su VERSION */
+const pwa = {
+  sw: false, reg: null, cached: false, waiting: false, deferred: null, reload: false,
+  note: 'comprobando offline...', err: '',
+  active: false, entries: 0, hasHtml: false, names: [],
+  ios: /iphone|ipad|ipod/i.test(navigator.userAgent),
+  standalone: !!(navigator.standalone ||
+    (window.matchMedia && matchMedia('(display-mode: standalone)').matches))
+};
+function paintBadges(){
+  const rows = [
+    ['HTTPS', caps.seguro], ['camara', caps.gum], ['LED', caps.linterna],
+    ['wake', caps.wake], ['fullscreen', caps.fullscr],
+    ['offline', pwa.cached && pwa.active]
+  ];
+  $('#badges').innerHTML = rows.map(r =>
+    '<span class="b ' + (r[1] ? 'ok' : 'no') + '">' + r[0] + '</span>').join('');
+  $('#caps').innerHTML = [
+    ['contexto seguro', caps.seguro],
+    ['getUserMedia', caps.gum],
+    ['linterna (torch)', caps.linterna],
+    ['screen wake lock', caps.wake],
+    ['fullscreen elemento', caps.fullscr],
+    ['camara abierta', caps.cam],
+    ['service worker registrado', pwa.sw],
+    ['worker controlando (activo)', pwa.active],
+    ['index.html en el cache', pwa.hasHtml],
+    ['offline listo (los dos arriba)', pwa.cached && pwa.active],
+    ['abierta como app', pwa.standalone]
+  ].map(r => '<tr><td>' + r[0] + '</td><td style="color:' +
+      (r[1] ? 'var(--ok)' : 'var(--bad)') + '">' + (r[1] ? 'SI' : 'NO') + '</td></tr>').join('');
+  pwaHelp(); pwaDiag(); paintVersion();
+}
+/* Tarjeta INSTALAR Y OFFLINE: estado, boton de instalar y menu de Chrome. */
+function pwaHelp(){
+  $('#pwa-note').textContent = pwa.note;
+  /* si hay error de worker, la nota se pone roja: es lo que hay que leer */
+  $('#pwa-note').style.color = pwa.err ? 'var(--bad)' : '';
+  $('#btn-update').hidden = !pwa.waiting;
+  $('#btn-install').hidden = !!pwa.standalone;
+  /* iOS no dispara beforeinstallprompt: ahi solo sirve Compartir > Anadir a pantalla
+     de inicio, y en Android sin prompt queda el menu de Chrome. */
+  $('#pwa-help').innerHTML = pwa.ios ?
+    '<p><b>IPHONE / IPAD</b> Chrome no ofrece el boton: toca Compartir y despues ' +
+    '<b>Anadir a pantalla de inicio</b> en Safari.</p>' +
+    '<p><b>ORDEN</b> Primero abrir la URL con red y comprobar abajo, en DIAGNOSTICO, que ' +
+    'pone <b>ACTIVO</b> y <b>index.html guardado</b>. Solo entonces instalar, y despues ' +
+    'probar en modo avion: la app tiene que arrancar. La camara no necesita red.</p>' +
+    '<p><b>SI DIAGNOSTICO dice "NO controla nada" o REDUNDANT</b> no hay offline aunque el ' +
+    'cache exista: con red se nota normal y en avion sale el aviso del navegador.</p>' +
+    '<p><b>AVISO</b> La app instalada + camara ha dado problemas historiales en iOS ' +
+    '(congelacion en 17.4.1). Si RECIBIR va mal dentro de la app, usalo en pestana de ' +
+    'Safari y deja la instalacion para emitir.</p>' :
+    '<p><b>ANDROID</b> Si el boton no aparece: menu de Chrome (los tres puntos) &gt; ' +
+    '<b>Instalar aplicacion</b>. Tambien vale Anadir a pantalla de inicio.</p>' +
+    '<p><b>ORDEN</b> Primero abrir la URL con red y comprobar abajo, en DIAGNOSTICO, que ' +
+    'pone <b>ACTIVO</b> y <b>index.html guardado</b>. Solo entonces instalar, y despues ' +
+    'probar en modo avion: la app tiene que arrancar. La camara no necesita red.</p>' +
+    '<p><b>SI DIAGNOSTICO dice "NO controla nada" o REDUNDANT</b> no hay offline aunque el ' +
+    'cache exista: con red se nota normal y en avion sale el aviso del navegador.</p>' +
+    '<p><b>ACTUALIZAR</b> Al publicar una version nueva el boton ACTUALIZAR aparece solo; ' +
+    'si estas emitiendo o descodificando, espera a que pare antes de pulsarlo.</p>';
+}
+
+/* Una linea cruda con lo que ve el worker de verdad. Desde el movil no hay
+   DevTools, y esto es lo que permite leer el estado sin cable. */
+function pwaDiag(){
+  const el = $('#pwa-diag');
+  if (!el) return;
+  const est = !pwa.reg ? 'sin registro' :
+    pwa.active ? 'ACTIVO y controlando' :
+    (pwa.reg.installing ? 'instalando...' : (pwa.reg.waiting ? 'esperando para entrar' : 'registrado pero NO controla nada'));
+  el.textContent = 'worker: ' + est +
+    '  |  cache ' + SW_CACHE + ': ' + pwa.entries + ' entradas, index.html ' +
+    (pwa.hasHtml ? 'guardado' : 'NO guardado') +
+    (pwa.names.length ? '  |  caches: ' + pwa.names.join(' ') : '');
+}
+
+/* Version en la cabecera y en SISTEMA. Se pinta desde VERSION para que no haya
+   dos sitios que editar cuando se publica. */
+function paintVersion(){
+  const v = 'v' + VERSION;
+  $('#ver').textContent = v;
+  $('#ver-line').textContent = 'MORSEL ' + v + '   cache ' + SW_CACHE +
+    (pwa.standalone ? '   abierta como app' : '   en pestana de navegador');
+}
+
+/* ------------------------------------------------------------- sidetone */
+let ac = null, osc = null, gain = null;
+function toneInit(){
+  if (ac) return;
+  ac = new (window.AudioContext || window.webkitAudioContext)();
+  osc = ac.createOscillator(); gain = ac.createGain();
+  osc.type = 'sine'; osc.frequency.value = 620;
+  gain.gain.value = 0;
+  osc.connect(gain).connect(ac.destination); osc.start();
+}
+function toneKey(on){
+  if (!ac) return;
+  const t = ac.currentTime;
+  gain.gain.cancelScheduledValues(t);
+  gain.gain.setValueAtTime(gain.gain.value, t);
+  gain.gain.linearRampToValueAtTime(on ? 0.18 : 0, t + 0.006);
+}
+
+/* --------------------------------------------------------------- emisores */
+const strobe = $('#strobe'), hud = $('#hud'), keyind = $('#keyind');
+let loopMode = false, loopLevel = 6;
+const sink = {
+  screen(on){ strobe.style.background = on ? '#fff' : '#000'; },
+  tone(on){ toneKey(on); },
+  torch(on){ pushTorch(on); },
+  loop(on){ loopLevel = on ? 245 : 6; }
+};
+let activeSinks = [];
+
+/* linterna: applyConstraints es asincrona y lenta -> una sola cola en vuelo */
+let torchTrack = null, torchWanted = null, torchApplied = null, torchBusy = false;
+function pushTorch(on){
+  if (!torchTrack || !caps.linterna) return;
+  torchWanted = on;
+  syncTorch();
+}
+async function syncTorch(){
+  if (torchBusy) return;
+  torchBusy = true;
+  try {
+    while (torchWanted !== null && torchWanted !== torchApplied){
+      const w = torchWanted;
+      try {
+        await torchTrack.applyConstraints({ advanced: [{ torch: w }] });
+        torchApplied = w;
+      } catch (e){
+        caps.linterna = false; paintBadges();
+        log('linterna perdida: ' + e.name);
+        break;
+      }
+    }
+    torchWanted = torchApplied;
+  } finally { torchBusy = false; }
+}
+async function openTorch(){
+  if (torchTrack) return true;
+  if (!caps.gum){ log('sin getUserMedia'); return false; }
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment' }, audio: false });
+    torchTrack = st.getVideoTracks()[0];
+    const c = torchTrack.getCapabilities ? torchTrack.getCapabilities() : {};
+    caps.linterna = 'torch' in c;
+    caps.cam = true; paintBadges();
+    log(caps.linterna ? 'linterna disponible' : 'este navegador no expone torch');
+    return caps.linterna;
+  } catch (e){
+    log('camara para linterna: ' + e.name + ' - ' + e.message);
+    return false;
+  }
+}
+function closeTorch(){
+  if (!torchTrack) return;
+  try { torchTrack.stop(); } catch (e){}
+  torchTrack = null; caps.cam = false; paintBadges();
+}
+
+/* ----------------------------------------------------- motor de emisora */
+function buildTimeline(text, wpm){
+  const u = 1200 / wpm;
+  const segs = [];
+  const push = (dur, on) => {
+    if (dur <= 0) return;
+    const last = segs[segs.length - 1];
+    if (last && last.on === on) last.dur += dur; else segs.push({ dur: dur, on: on });
+  };
+  push(3 * u, false);
+  const syms = [];
+  tokenize(text).forEach(tk => {
+    if (/^\s+$/.test(tk)){
+      if (syms.length && syms[syms.length - 1] !== '|') syms.push('|');
+      return;
+    }
+    const code = codeOf(tk);
+    if (!code){ log('sin codigo: ' + tk); return; }
+    syms.push(code);
+  });
+  while (syms.length && syms[syms.length - 1] === '|') syms.pop();
+  syms.forEach((s, i) => {
+    if (s === '|'){ push(7 * u, false); return; }
+    if (i > 0 && syms[i - 1] !== '|') push(3 * u, false);
+    const el = [...s];
+    el.forEach((e, ei) => {
+      push(e === '.' ? u : 3 * u, true);
+      if (ei < el.length - 1) push(u, false);
+    });
+  });
+  push(7 * u, false);
+  let acc = 0;
+  for (const s of segs){ s.at = acc; acc += s.dur; }
+  return { segs: segs, total: acc };
+}
+
+let sending = false, sched = null, t0 = 0, idx = 0, rafSend = 0, onDone = null;
+let sendLoop = false, loopTimer = 0, loopCount = 0, sendSeq = 0;
+function startSend(text, sinks, wpm, done){
+  if (sending) return false;
+  const built = buildTimeline(text, wpm);
+  if (!built.segs.some(s => s.on)){ log('nada que emitir'); return false; }
+  sched = built; activeSinks = sinks; onDone = done || null;
+  if (activeSinks.indexOf(sink.tone) >= 0){
+    toneInit();
+    if (ac.state === 'suspended') ac.resume();
+  }
+  t0 = performance.now(); idx = 0; sending = true;
+  requestAnimationFrame(tickSend);
+  return true;
+}
+function tickSend(){
+  if (!sending) return;
+  const now = performance.now() - t0;
+  while (idx < sched.segs.length && now >= sched.segs[idx].at){
+    const s = sched.segs[idx];
+    for (const f of activeSinks) f(s.on);
+    idx++;
+  }
+  paintSend(now);
+  if (now >= sched.total){ stopSend(true); return; }
+  rafSend = requestAnimationFrame(tickSend);
+}
+function stopSend(finished){
+  if (!sending) return;
+  sending = false;
+  cancelAnimationFrame(rafSend);
+  for (const f of activeSinks) f(false);
+  pushTorch(false);
+  loopLevel = 6;
+  strobe.classList.remove('on'); hud.classList.remove('on');
+  keyind.style.background = '#0b0f13';
+  $('#send-marks').textContent = '';
+  if (finished){
+    $('#send-out').textContent = $('#msg').value.trim();
+    log('emision terminada');
+    if (onDone) onDone();
+    onDone = null;
+    if (sendLoop){ nextRound(); return; }
+  }
+  else log('emision detenida');
+  onDone = null;
+  refreshMain();
+}
+/* ------------------------------------------------------- envio en bucle
+   Cada pasada es un startSend completo y la continuacion se programa en el
+   hueco, no dentro del rAF: asi un DETENER corta de verdad y durante la pausa
+   la luz queda apagada del todo, sin nada a medio emitir. */
+function nextRound(){
+  loopCount++;
+  const gap = +$('#gap').value;
+  $('#send-out').textContent = $('#msg').value.trim() +
+    '   [pasada ' + loopCount + ', sigue en ' + gap + ' ms]';
+  log('bucle: ' + loopCount + ' pasada(s), la siguiente en ' + gap + ' ms');
+  loopTimer = setTimeout(() => {
+    loopTimer = 0;
+    if (!sendLoop) return;
+    doSend();
+  }, gap);
+  refreshMain();
+}
+function stopSendLoop(){
+  if (!sendLoop && !loopTimer) return;
+  sendLoop = false;
+  if (loopTimer){ clearTimeout(loopTimer); loopTimer = 0; }
+  log('bucle parado tras ' + loopCount + ' pasada(s)');
+  refreshMain();
+}
+function toggleSendLoop(){
+  if (sendLoop){ stopSendLoop(); if (sending) stopSend(false); return; }
+  if (!$('#msg').value.trim()){ log('escribe algo'); return; }
+  sendLoop = true; loopCount = 0;
+  log('bucle armado: repite hasta que pares');
+  /* Con el movil dormido el rAF se congela a media letra y el hueco del bucle
+     tambien: sin pantalla fija un bucle largo se para solo. Armar el bucle es un
+     gesto de usuario, que es lo que hace falta para poder pedir el wake lock. */
+  if (caps.wake && !wakeLock){ wantWake = true; requestWake(); }
+  else if (!caps.wake) log('sin wake lock aqui: deja la pantalla despierta a mano o el bucle se congela');
+  refreshMain();
+  if (!sending && !loopTimer) doSend();
+}
+/* Cortar todo. Se sube la generacion para que un doSend() que todavia espera
+   a openTorch() no llegue a arrancar la emision despues del DETENER. */
+function abortSend(){
+  sendSeq++;
+  stopSendLoop();
+  if (sending) stopSend(false);
+}
+function paintSend(now){
+  const seg = sched.segs[Math.max(0, idx - 1)];
+  const on = !!(seg && seg.on);
+  keyind.style.background = on ? '#fff' : '#0b0f13';
+  const txt = $('#msg').value.trim();
+  const frac = clamp(now / sched.total, 0, 1);
+  const shown = txt.slice(0, Math.round(frac * txt.length));
+  hud.textContent = (sendLoop ? 'BUCLE #' + (loopCount + 1) + '   ' : '') +
+    'ENVIANDO ' + Math.round(frac * 100) + '%  ' +
+    (on ? 'CLAVE ABAJO' : 'clave arriba') + '   ' + shown + '   [tocar para parar]';
+  $('#send-out').textContent = shown;
+  const letters = txt.slice(0, Math.max(0, shown.length - 1)).split(/\s+/);
+  const cur = letters[letters.length - 1] || '';
+  $('#send-marks').textContent = [...cur].map(c => encodeChar(c) || '').join(' ');
+}/* --------------------------------------------------------------- receptor */
+const video = $('#video'), stage = $('#stage'), roiEl = $('#roi');
+const scope = $('#scope'), sc = scope.getContext('2d');
+const sample = document.createElement('canvas');
+const SW = 40, SH = 40; sample.width = SW; sample.height = SH;
+const smc = sample.getContext('2d', { willReadFrequently: true });
+
+let camStream = null, camTrack = null, sampling = false, rafRecv = 0;
+const roi = { nx: 0.5, ny: 0.5, size: 0.14 };
+const sig = {
+  hi: 0, lo: 255, on: false, lastEdge: 0, calUntil: 0,
+  hist: [], trace: [], lastT: 0, fps: 0, contrast: 0
+};
+const dec = { unit: 120, seen: 0, started: false, closed: false, stream: [],
+              head: '', base: 0, pending: [], text: '', markAt: 0 };
+
+function geom(){
+  const vw = video.videoWidth || 1, vh = video.videoHeight || 1;
+  const dw = stage.clientWidth || 1, dh = stage.clientHeight || 1;
+  const s = Math.max(dw / vw, dh / vh);
+  const srcW = dw / s, srcH = dh / s;
+  return { vw: vw, vh: vh, dw: dw, dh: dh, s: s,
+           offX: (vw - srcW) / 2, offY: (vh - srcH) / 2 };
+}
+function roiDisplayRect(){
+  const g = geom();
+  const box = clamp(roi.size * g.dw, 8, Math.min(g.dw, g.dh));
+  return { x: clamp(roi.nx * g.dw - box / 2, 0, g.dw - box),
+           y: clamp(roi.ny * g.dh - box / 2, 0, g.dh - box), w: box, h: box };
+}
+function roiSourceRect(){
+  if (!video.videoWidth) return null;
+  const g = geom(), d = roiDisplayRect();
+  return { x: g.offX + d.x / g.s, y: g.offY + d.y / g.s, w: d.w / g.s, h: d.h / g.s };
+}
+function paintRoi(){
+  if (!video.videoWidth){ roiEl.style.display = 'none'; return; }
+  const d = roiDisplayRect();
+  roiEl.style.display = 'block';
+  roiEl.style.left = d.x + 'px'; roiEl.style.top = d.y + 'px';
+  roiEl.style.width = d.w + 'px'; roiEl.style.height = d.h + 'px';
+}
+
+async function startCam(){
+  if (sampling) return;
+  if (!caps.gum){ log('getUserMedia no existe: necesitas HTTPS o http://localhost'); return; }
+  if (torchTrack) closeTorch();
+  loopMode = false;
+  const opts = [
+    { video: { facingMode: { exact: 'environment' }, frameRate: { ideal: 60 } }, audio: false },
+    { video: { facingMode: 'environment' }, audio: false },
+    { video: true, audio: false }
+  ];
+  let err = null;
+  for (const o of opts){
+    try { camStream = await navigator.mediaDevices.getUserMedia(o); err = null; break; }
+    catch (e){ err = e; }
+  }
+  if (err){ log('camara: ' + err.name + ' - ' + err.message); return; }
+  camTrack = camStream.getVideoTracks()[0];
+  const st = camTrack.getSettings ? camTrack.getSettings() : {};
+  log('camara ' + (st.width || '?') + 'x' + (st.height || '?') + ' @ ' + Math.round(st.frameRate || 0) + 'fps');
+  if (camTrack.getCapabilities && 'torch' in camTrack.getCapabilities()){
+    caps.linterna = true;
+    camTrack.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+  }
+  caps.cam = true; paintBadges();
+  video.srcObject = camStream;
+  await video.play().catch(e => log('play: ' + e.name));
+  resetSignal();
+  sampling = true;
+  requestAnimationFrame(loopRecv);
+  setTimeout(paintRoi, 60);
+  refreshMain();
+}
+function stopCam(){
+  sampling = false; loopMode = false;
+  cancelAnimationFrame(rafRecv);
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = null; camTrack = null;
+  video.srcObject = null; roiEl.style.display = 'none';
+  caps.cam = false; paintBadges(); refreshMain();
+}
+function resetSignal(){
+  sig.hi = 0; sig.lo = 255; sig.on = false; sig.lastEdge = 0; sig.trace.length = 0;
+  resetDecoder();
+}
+function resetDecoder(){
+  dec.unit = 120; dec.seen = 0; dec.started = false; dec.closed = false;
+  dec.stream.length = 0; dec.head = ''; dec.base = 0; dec.pending = [];
+  sig.hist.length = 0;
+}
+
+/* TEST: inyeccion interna, salta la optica y prueba solo el decodificador */
+function startLoopTest(){
+  if (sending){ stopSend(false); return; }
+  if (sampling) stopCam();
+  loopMode = true; loopLevel = 6; sampling = true;
+  resetSignal();
+  dec.text = ''; $('#recv-out').textContent = ''; $('#recv-marks').textContent = '';
+  log('TEST: senal inyectada dentro del decodificador (sin camara, sin optica)');
+  requestAnimationFrame(loopRecv);
+  startSend('PARIS 599 TEST', [sink.loop], +$('#wpm').value);
+  refreshMain();
+}
+function stopLoopTest(){
+  if (sending) stopSend(false);
+  loopMode = false; sampling = false;
+  cancelAnimationFrame(rafRecv);
+  refreshMain();
+}
+
+function loopRecv(){
+  if (!sampling) return;
+  flushPending(performance.now());
+  if (loopMode){
+    processSample(loopLevel + (Math.random() * 4 - 2), performance.now());
+    drawScope();
+  } else if (video.readyState >= 2){
+    const r = roiSourceRect();
+    if (r && r.w > 1 && r.h > 1){
+      smc.drawImage(video, r.x, r.y, r.w, r.h, 0, 0, SW, SH);
+      const d = smc.getImageData(0, 0, SW, SH).data;
+      const b = 5; let sum = 0, n = 0;
+      for (let y = b; y < SH - b; y++){
+        for (let x = b; x < SW - b; x++){
+          const i = (y * SW + x) * 4;
+          sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+          n++;
+        }
+      }
+      processSample(sum / n, performance.now());
+      drawScope();
+    }
+  }
+  rafRecv = requestAnimationFrame(loopRecv);
+}
+
+function processSample(level, t){
+  const dt = sig.lastT ? clamp((t - sig.lastT) / 1000, 0.001, 0.25) : 0.016;
+  sig.fps = sig.fps * 0.9 + (1 / dt) * 0.1;
+  sig.lastT = t;
+  const cal = t < sig.calUntil;
+  if (level > sig.hi) sig.hi = level;
+  else if (!cal) sig.hi = Math.max(level, sig.hi - (sig.hi - sig.lo) * 0.10 * dt);
+  if (level < sig.lo) sig.lo = level;
+  else if (!cal) sig.lo = Math.min(level, sig.lo + (sig.hi - sig.lo) * 0.06 * dt);
+  if (sig.hi < sig.lo) sig.hi = sig.lo;
+
+  const contrast = sig.hi - sig.lo;
+  sig.contrast = contrast;
+  const mid = (sig.hi + sig.lo) / 2;
+  const band = Math.max(4, contrast * 0.18);
+  let on = sig.on;
+  if (contrast > 10){
+    if (level > mid + band / 2) on = true;
+    else if (level < mid - band / 2) on = false;
+  }
+  sig.trace.push(level);
+  if (sig.trace.length > 300) sig.trace.shift();
+
+  if (on !== sig.on){
+    const was = sig.on, dur = t - sig.lastEdge;
+    sig.lastEdge = t; sig.on = on;
+    if (dur > 0 && contrast > 10) intervalDone(was, dur);
+  }
+  if (performance.now() - dec.markAt > 900) $('#recv-marks').textContent = '';
+  paintMeters(mid);
+}
+
+function charOf(marks, u){
+  if (!marks.length) return '';
+  let code = '';
+  for (const d of marks) code += (d < 2.0 * u ? '.' : '-');
+  const ch = REVERSE[code];
+  return ch || '?';
+}
+
+/* La segmentacion depende de la unidad estimada: si la estimacion era mala, dos
+   letras se han podido fusionar y ya no se separan. Por eso se guarda el flujo
+   crudo de intervalos y se re-decodifica cuando la estimacion se mueve >8%:
+   el texto se corrige solo delante del usuario en cuanto converge. */
+function reDecode(){
+  const u = dec.unit;
+  let text = dec.head, marks = [];
+  for (let i = dec.base; i < dec.stream.length; i++){
+    const it = dec.stream[i];
+    if (it.on){ marks.push(it.dur); continue; }
+    if (it.dur >= 5.5 * u){
+      text += charOf(marks, u); marks = [];
+      if (text && !/ $/.test(text)) text += ' ';
+    } else if (it.dur >= 2.2 * u){
+      text += charOf(marks, u); marks = [];
+    }
+  }
+  dec.pending = marks;
+  dec.text = text;
+  $('#recv-out').textContent = text;
+  if (marks.length){
+    $('#recv-marks').textContent = marks.map(d => (d < 2.0 * u ? '.' : '-')).join('');
+    dec.markAt = performance.now();
+  }
+}
+
+function intervalDone(wasOn, dur){
+  if (dur < 18 || dur > 4000) return;
+  dec.stream.push({ on: wasOn, dur: dur });
+  if (wasOn){ dec.started = true; dec.closed = false; }
+  if (dur > 15 && dur < 2000 && dec.started){
+    sig.hist.push(dur);
+    if (sig.hist.length > 18) sig.hist.shift();
+    const sorted = [...sig.hist].sort((x, y) => x - y);
+    const cand = sorted[Math.floor(sorted.length * 0.25)];
+    if (cand > 18 && cand < 400 && cand < dec.unit * 2.4){
+      const alpha = cand < dec.unit ? 0.5 : (dec.seen < 8 ? 0.25 : 0.08);
+      const before = dec.unit;
+      dec.unit += alpha * (cand - dec.unit);
+      dec.seen++;
+      if (Math.abs(dec.unit - before) / before > 0.08) reDecode();
+    }
+  }
+  if (!wasOn && dur > 10 * dec.unit){
+    reDecode();
+    dec.head = dec.text.replace(/\s+$/, '') + ' ';
+    dec.base = dec.stream.length;
+    dec.unit = 120; dec.seen = 0; dec.started = false;
+    sig.hist.length = 0;
+  }
+  if (dec.stream.length > 6000){
+    dec.stream.splice(0, 2000);
+    dec.base = Math.max(0, dec.base - 2000);
+  }
+  reDecode();
+}
+
+/* Al acabar la emision la luz se queda apagada: no hay flanco que cierre el
+   ultimo caracter. Sin esto la ultima letra se pierde siempre. Se simula el
+   hueco de cierre y se re-decodifica. */
+function flushPending(now){
+  if (dec.closed || !dec.pending.length) return;
+  if (now - sig.lastEdge < 5.5 * dec.unit) return;
+  dec.closed = true;
+  dec.stream.push({ on: false, dur: 8 * dec.unit });
+  reDecode();
+}
+function paintMeters(mid){
+  const c = clamp(sig.contrast / 120, 0, 1);
+  $('#cmeter').style.width = Math.round(c * 100) + '%';
+  $('#cval').textContent = 'C' + sig.contrast.toFixed(0);
+  $('#stats').textContent = 'unidad ' + dec.unit.toFixed(0) + ' ms  ~' +
+    (1200 / dec.unit).toFixed(1) + ' WPM   fps ' + sig.fps.toFixed(0) +
+    '   umbral ' + mid.toFixed(0);
+}
+function drawScope(){
+  const W = scope.width, H = scope.height;
+  sc.fillStyle = '#0b0f13'; sc.fillRect(0, 0, W, H);
+  const pad = Math.max(8, (sig.hi - sig.lo) * 0.25);
+  const lo = sig.lo - pad, hi = Math.max(sig.hi + pad, lo + 20);
+  const y = v => H - ((v - lo) / (hi - lo)) * H;
+  sc.strokeStyle = '#232a32'; sc.lineWidth = 1;
+  [sig.hi, sig.lo].forEach(v => {
+    sc.beginPath(); sc.moveTo(0, y(v)); sc.lineTo(W, y(v)); sc.stroke();
+  });
+  sc.strokeStyle = '#8b98a5'; sc.setLineDash([6, 5]);
+  sc.beginPath(); sc.moveTo(0, y((sig.hi + sig.lo) / 2)); sc.lineTo(W, y((sig.hi + sig.lo) / 2)); sc.stroke();
+  sc.setLineDash([]);
+  const n = sig.trace.length;
+  sc.strokeStyle = '#ffd23f'; sc.lineWidth = 2; sc.beginPath();
+  for (let i = 0; i < n; i++){
+    const x = (i / 299) * W, yy = y(sig.trace[i]);
+    if (i === 0) sc.moveTo(x, yy); else sc.lineTo(x, yy);
+  }
+  sc.stroke();
+  if (sig.on){ sc.fillStyle = 'rgba(255,210,63,.14)'; sc.fillRect(0, 0, W, y((sig.hi + sig.lo) / 2)); }
+}/* --------------------------------------------------------------------- UI */
+let tab = 'send', outMode = 'both', toneOn = true;
+let wantWake = false, wakeLock = null, aiming = false;
+
+function refreshMain(){
+  const b = $('#btn-main'), st = $('#selftest'), bl = $('#btn-loop');
+  bl.hidden = tab !== 'send';
+  bl.textContent = sendLoop ? 'PARAR' : 'BUCLE';
+  bl.classList.toggle('sel', sendLoop);
+  const busy = sending || loopTimer > 0;
+  st.textContent = (sending || loopMode) ? 'DETENER' : 'TEST';
+  st.classList.toggle('sel', sending || loopMode);
+  if (tab === 'send'){
+    b.textContent = busy ? 'DETENER' : 'ENVIAR';
+    b.className = busy ? 'act' : 'act sel';
+  } else if (tab === 'recv'){
+    b.textContent = sampling ? (loopMode ? 'PARAR TEST' : 'PARAR CAMARA') : 'INICIAR CAMARA';
+    b.className = sampling ? 'act' : 'act sel';
+  } else {
+    b.textContent = 'LIMPIAR REGISTRO'; b.className = 'act';
+  }
+}
+function setTab(t){
+  tab = t;
+  if (t !== 'send') stopSendLoop();
+  $('#p-send').hidden = t !== 'send';
+  $('#p-recv').hidden = t !== 'recv';
+  $('#p-info').hidden = t !== 'info';
+  ['send', 'recv', 'info'].forEach(k =>
+    $('#tab-' + k).setAttribute('aria-selected', String(k === t)));
+  $('#main').classList.toggle('tight', t !== 'info');
+  if (t === 'recv') setTimeout(paintRoi, 60);
+  refreshMain();
+}
+
+function goFullscreen(){
+  if (!caps.fullscr || document.fullscreenElement) return;
+  const el = document.documentElement;
+  if (!el.requestFullscreen) return;
+  const r = el.requestFullscreen({ navigationUI: 'hide' });
+  if (r && r.catch) r.catch(e => log('fullscreen: ' + e.name));
+}
+
+async function requestWake(){
+  if (!caps.wake) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    $('#btn-wake').className = 'act sel';
+    $('#btn-wake').textContent = 'PANTALLA FIJA ON';
+    wakeLock.addEventListener('release', () => {
+      wakeLock = null;
+      $('#btn-wake').className = 'act';
+      $('#btn-wake').textContent = 'PANTALLA FIJA';
+    });
+    log('wake lock activo');
+  } catch (e){ log('wake lock: ' + e.name); }
+}
+async function toggleWake(){
+  if (wakeLock){ wantWake = false; try { await wakeLock.release(); } catch (e){} return; }
+  wantWake = true; await requestWake();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && wantWake && !wakeLock) requestWake();
+});
+
+async function doSend(){
+  if (sending || loopTimer){ abortSend(); return; }
+  const seq = sendSeq;
+  const text = $('#msg').value.trim();
+  if (!text){ log('escribe algo'); stopSendLoop(); return; }
+  const sinks = [];
+  if (outMode === 'screen' || outMode === 'both') sinks.push(sink.screen);
+  if (outMode === 'torch' || outMode === 'both'){
+    const ok = await openTorch();
+    if (ok) sinks.push(sink.torch);
+    else if (outMode === 'torch'){ log('sin LED: emito por pantalla'); sinks.push(sink.screen); }
+  }
+  if (toneOn) sinks.push(sink.tone);
+  if (!sinks.length){ log('ningun emisor disponible'); stopSendLoop(); return; }
+  if (seq !== sendSeq){ log('envio cancelado al arrancar'); return; }
+  goFullscreen();
+  const usaPantalla = sinks.indexOf(sink.screen) >= 0;
+  strobe.style.background = '#000';
+  if (!startSend(text, sinks, +$('#wpm').value)){ log('no se pudo emitir'); stopSendLoop(); return; }
+  if (usaPantalla){ strobe.classList.add('on'); hud.classList.add('on'); }
+  log('emitiendo "' + text + '" a ' + $('#wpm').value + ' wpm por ' +
+      (usaPantalla ? 'pantalla ' : '') + (sinks.indexOf(sink.torch) >= 0 ? 'LED' : 'solo tono') +
+      (sendLoop ? ' [BUCLE]' : ''));
+  refreshMain();
+}
+
+$('#tab-send').onclick = () => setTab('send');
+$('#tab-recv').onclick = () => setTab('recv');
+$('#tab-info').onclick = () => setTab('info');
+
+document.querySelectorAll('[data-out]').forEach(b => {
+  b.onclick = () => {
+    outMode = b.dataset.out;
+    document.querySelectorAll('[data-out]').forEach(x => x.classList.toggle('sel', x === b));
+  };
+});
+$('#tone').onclick = () => {
+  toneOn = !toneOn;
+  $('#tone').classList.toggle('sel', toneOn);
+};
+
+$('#btn-main').onclick = () => {
+  if (tab === 'send') doSend();
+  else if (tab === 'recv'){
+    if (sampling){ if (loopMode) stopLoopTest(); else stopCam(); }
+    else startCam();
+  } else { $('#log').textContent = ''; }
+};
+$('#btn-wake').onclick = toggleWake;
+$('#btn-loop').onclick = toggleSendLoop;
+$('#cal').onclick = () => {
+  sig.hi = 0; sig.lo = 255; sig.lastEdge = 0;
+  sig.calUntil = performance.now() + 1000;
+  resetDecoder();
+  log('calibrando 1 s: mide el fondo sin senal');
+};
+$('#clear').onclick = () => {
+  dec.text = ''; $('#recv-out').textContent = ''; $('#recv-marks').textContent = '';
+  resetDecoder();
+};
+$('#selftest').onclick = () => {
+  if (sending || loopMode || sendLoop || loopTimer){ abortSend(); stopLoopTest(); }
+  else startLoopTest();
+};
+
+function aim(e){
+  const r = stage.getBoundingClientRect();
+  roi.nx = clamp((e.clientX - r.left) / r.width, 0, 1);
+  roi.ny = clamp((e.clientY - r.top) / r.height, 0, 1);
+  paintRoi();
+}
+stage.addEventListener('pointerdown', e => {
+  aiming = true; if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId); aim(e);
+});
+stage.addEventListener('pointermove', e => { if (aiming) aim(e); });
+stage.addEventListener('pointerup', () => { aiming = false; });
+stage.addEventListener('pointercancel', () => { aiming = false; });
+addEventListener('resize', paintRoi);
+strobe.addEventListener('click', () => {
+  if (sending || loopTimer) abortSend();
+  else { strobe.classList.remove('on'); hud.classList.remove('on'); }
+});
+
+function labels(){
+  const w = () => {
+    $('#wpmv').textContent = $('#wpm').value + ' wpm ' + Math.round(1200 / +$('#wpm').value) + ' ms/punto';
+  };
+  $('#wpm').oninput = w; w();
+  const g = () => {
+    const ms = +$('#gap').value;
+    $('#gapv').textContent = ms >= 1000 ? (ms / 1000).toFixed(1) + ' s' : ms + ' ms';
+  };
+  $('#gap').oninput = g; g();
+  const r = () => {
+    roi.size = clamp(+$('#roisize').value / 100, 0.02, 0.6);
+    paintRoi();
+  };
+  $('#roisize').oninput = r; r();
+}
+
+/* ---------------------------------------------------------------------- PWA
+   Service worker + manifest: el movil guarda la app y la abre sin red (modo
+   avion). Solo se registra en contexto seguro: en file:// y en http://192.168.x.x
+   no, y la interfaz sigue valiendo para emitir. No interfiere con la camara ni
+   con la linterna: esas APIs no pasan por fetch. */
+/* `caches.has()` mentia: con el install roto el cache existia a medias y el badge
+   sali en verde. Aqui se mira el contenido y, sobre todo, si el worker controla. */
+async function pwaCheckCache(){
+  pwa.cached = false; pwa.hasHtml = false; pwa.entries = 0; pwa.names = [];
+  try { pwa.names = await caches.keys(); } catch (e){}
+  try {
+    if ('serviceWorker' in navigator){
+      const reg = pwa.reg || await navigator.serviceWorker.getRegistration();
+      pwa.active = !!(reg && (reg.active || reg.waiting));
+    }
+  } catch (e){}
+  if (pwa.names.indexOf(SW_CACHE) >= 0){
+    try {
+      const c = await caches.open(SW_CACHE);
+      const ks = await c.keys();
+      pwa.entries = ks.length;
+      /* './' y './index.html' son la misma pagina: valen las dos */
+      pwa.hasHtml = ks.some(k => /(^|\/)(index\.html)?$/.test(new URL(k.url).pathname));
+    } catch (e){}
+  }
+  pwa.cached = pwa.hasHtml;
+  if (!pwa.waiting && !pwa.err){
+    if (pwa.cached && pwa.active) pwa.note = 'app guardada: abre en modo avion';
+    else if (pwa.cached) pwa.note = 'guardado, pero el worker no controla: todavia no abre sin red';
+    else if (pwa.sw) pwa.note = 'guardando la app: la proxima vez abrira sin red';
+  }
+  paintBadges();
+}
+
+function pwaInit(){
+  pwaCheckCache();
+  if (!caps.seguro || !('serviceWorker' in navigator)){
+    pwa.note = 'offline NO disponible: el service worker necesita https:// o ' +
+      'http://localhost' + (location.protocol === 'file:' ? ' (ahora es file://)' : '');
+    pwa.err = pwa.note;
+    log(pwa.note);
+    paintBadges();
+    return;
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    /* solo recarga tras pulsar ACTUALIZAR: nunca a media emision */
+    if (!pwa.reload) return;
+    log('app actualizada: recargando');
+    location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    pwa.sw = true; pwa.reg = reg;
+    log('service worker registrado (' + SW_CACHE + ')');
+    if (!pwa.cached){ pwa.note = 'guardando la app: la proxima vez abrira sin red'; paintBadges(); }
+    const waiting = () => {
+      pwa.waiting = true;
+      pwa.note = 'hay version nueva guardada: pulsa ACTUALIZAR';
+      log(pwa.note); paintBadges();
+    };
+    /* 'redundant' es el estado al que va a parar un worker cuyo install ha fallado:
+       no controla nada y no avisa de ninguna otra forma. Sin esto, el bug del
+       addAll encadenado fue invisible una semana. */
+    const watch = nw => {
+      nw.addEventListener('statechange', () => {
+        if (nw.state === 'redundant'){
+          /* Un worker redundant no controla nada: aunque el cache exista a medias,
+             en modo avion no abre. Se dice aqui y en rojo, es la unica senal. */
+          pwa.active = false;
+          pwa.err = 'service worker REDUNDANT: la instalacion fallo, no hay offline. ' +
+                    'En el PC: F12 > Application > Service Workers.';
+          pwa.note = pwa.err;
+          log(pwa.err); paintBadges(); return;
+        }
+        if (nw.state === 'activated'){ log('service worker activado'); pwaCheckCache(); }
+        /* solo es "nueva" si ya habia una version controlando la pagina */
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) waiting();
+      });
+    };
+    if (reg.installing) watch(reg.installing);
+    if (reg.waiting) waiting();
+    reg.addEventListener('updatefound', () => { if (reg.installing) watch(reg.installing); });
+    /* en cuanto el worker este activo: confirmar el cache y buscar novedades;
+       y cada vez que se vuelve a la app (abrir el movil despues de un rato) */
+    navigator.serviceWorker.ready.then(() => {
+      pwaCheckCache(); reg.update().catch(() => {});
+    });
+    /* 'ready' no llega a resolverse JAMAS si el install falla: si no, el "guardando
+       la app..." se quedaria para siempre en la tarjeta sin decir nada. */
+    setTimeout(() => {
+      pwaCheckCache();
+      if (!pwa.active && !pwa.err) log('el worker sigue sin controlar despues de 4 s: mira DIAGNOSTICO');
+    }, 4000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => {});
+    });
+  }).catch(e => {
+    pwa.note = 'el service worker no se pudo registrar: ' + e.name + ' - ' + e.message;
+    pwa.err = pwa.note;
+    log(pwa.note); paintBadges();
+  });
+}
+
+/* Chrome ofrece instalar solo por estos dos eventos: hay que guardarse el
+   beforeinstallprompt y llamar a prompt() desde un boton, si no no hay forma. */
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  pwa.deferred = e;
+  pwa.note = 'Chrome ofrece instalar: pulsa INSTALAR APP';
+  log(pwa.note); paintBadges();
+});
+window.addEventListener('appinstalled', () => {
+  pwa.standalone = true; pwa.deferred = null;
+  pwa.note = 'app instalada'; log(pwa.note); paintBadges();
+});
+$('#btn-install').onclick = () => {
+  if (pwa.deferred){
+    pwa.deferred.prompt();
+    Promise.resolve(pwa.deferred.userChoice)
+      .then(r => {
+        log('instalacion: ' + r.outcome);
+        if (r.outcome !== 'accepted'){ pwa.deferred = null; pwa.note = 'instalacion cancelada'; }
+        paintBadges();
+      })
+      .catch(() => {});
+    return;
+  }
+  log(pwa.ios ? 'en iPhone: Compartir > Anadir a pantalla de inicio' :
+                'en Android: menu de Chrome > Instalar aplicacion');
+};
+$('#btn-update').onclick = () => {
+  if (!pwa.reg || !pwa.reg.waiting){ log('no hay ninguna version pendiente'); return; }
+  if (sending || loopTimer || sampling){
+    log('no actualices mientras emites o descodificas: espera a que pare');
+    return;
+  }
+  pwa.reload = true;
+  pwa.reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+  log('actualizando la app guardada');
+};
+
+/* ----------------------------------------------------------------- inicio */
+paintBadges(); labels(); refreshMain(); pwaInit();
+if (colisiones.length) log('codigos compartidos: ' + colisiones.join(' | '));
+log('MORSEL v' + VERSION + ' listo.');
+if (!caps.seguro) log('AVISO: contexto no seguro, la camara no funcionara. Usa https:// o http://localhost');
+log('El receptor NO necesita ajustar la velocidad: la deduce de la senal.');
+log('TEST (pestana RECIBIR) inyecta la senal dentro del decodificador: vale para un solo telefono.');
+log('Guia completa en la pestana SISTEMA.');
+</script>
+</body>
+</html>

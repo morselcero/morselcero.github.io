@@ -834,7 +834,14 @@ function intervalDone(wasOn, dur){
     const sorted = [...sig.hist].sort((x, y) => x - y);
     const cand = sorted[Math.floor(sorted.length * 0.25)];
     if (cand > 18 && cand < 400 && cand < dec.unit * 2.4){
-      const alpha = cand < dec.unit ? 0.5 : (dec.seen < 8 ? 0.25 : 0.08);
+      /* Subida y bajada van al mismo paso. Antes la subida era mas lenta (0.25 y
+         0.08) "por si acaso", y salia cara justo cuando la velocidad BAJA: la
+         unidad real crece, y con alpha pequeno la estimacion tarda mas de 3 s en
+         llegar (medido a 5 wpm: 3360 ms de convergencia, 1920 con alpha 0.5). La
+         reja de arriba (cand < 2.4x) ya impide el salto grande que es lo unico que
+         podria escribir una letra falsa de golpe, asi que subir rapido no anade
+         riesgo: lo que frena el error es la reja, no la prudencia del alpha. */
+      const alpha = cand < dec.unit ? 0.5 : (dec.seen < 8 ? 0.5 : 0.25);
       const before = dec.unit;
       dec.unit += alpha * (cand - dec.unit);
       dec.seen++;
